@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guru Nanak College — Student Performance Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .glass-header {
+      backdrop-filter: blur(12px);
+    }
+    .pbi-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .pbi-card:hover {
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+    .bg-subtle-dots {
+      background-size: 22px 22px;
+      background-image: radial-gradient(circle, rgba(99, 102, 241, 0.07) 1px, transparent 1px);
+    }
+    .dark .bg-subtle-dots {
+      background-image: radial-gradient(circle, rgba(129, 140, 248, 0.08) 1px, transparent 1px);
+    }
+  </style>
+</head>
+<body class="bg-slate-100/80 text-slate-900 dark:bg-slate-950 dark:text-slate-100 bg-subtle-dots min-h-screen flex flex-col antialiased">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. POWER BI STYLE TOP HEADER                                          -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 glass-header border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-indigo-600 to-blue-700 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-sm sm:text-lg tracking-tight truncate">
+              Guru Nanak College — <span class="text-indigo-600 dark:text-indigo-400">Student Performance Dashboard</span>
+            </h1>
+            <span class="hidden lg:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/70 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Power BI Analytics View
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+            Chennai • B.Sc. / B.Tech Semester Examination • 35 Enrolled Students • Pass Criterion: ≥ 40 / 100 per Subject
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="shuffleAllStudentNames()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition" title="Randomize all 35 student names">
+          <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Shuffle All 35 Names</span>
+          <span class="md:hidden">Shuffle</span>
+        </button>
+
+        <button onclick="openGoogleFormModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Failed Student Feedback Form</span>
+          <span class="sm:hidden">G-Form</span>
+        </button>
+
+        <button onclick="exportDashboardCSV()" class="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export CSV</span>
+        </button>
+
+        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Toggle Light/Dark Theme">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- 2. 6-CARD EXECUTIVE KPI STRIP                                         -->
+    <!-- =================================================================== -->
+    <section aria-label="Executive KPI Strip" class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cohort Executive KPIs</h2>
+        </div>
+
+        <!-- Pass Percentage Basis Toggle -->
+        <div class="inline-flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs shadow-sm">
+          <span class="text-slate-500 dark:text-slate-400 font-medium">Pass % Denominator:</span>
+          <select id="pass-basis-select" onchange="renderDashboard()" class="font-bold text-indigo-600 dark:text-indigo-400 bg-transparent outline-none cursor-pointer">
+            <option value="attended">% of Attended (Standard)</option>
+            <option value="total">% of Total (35)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="kpi-strip-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. RANDOM 5-STUDENT SPOTLIGHT & INTERACTIVE SLICER PANEL            -->
+    <!-- =================================================================== -->
+    <section aria-label="Random 5-Student Spotlight and Slicer" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <i data-lucide="dices" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold tracking-tight">Random 5-Student Spotlight & Interactive Slicer</h2>
+              <!-- Prominent Random 5 Sample Average KPI Badge -->
+              <span id="random-five-avg-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+                Random 5 Sample Average: 0.0%
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Click any of the 5 student pills below—or choose any student from the 35-student dropdown—to inspect subject-wise performance.</p>
+          </div>
+        </div>
+
+        <!-- Slicer Action Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="pickFiveRandomStudents()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Pick 5 Random Students</span>
+          </button>
+
+          <select id="student-dropdown-slicer" onchange="selectStudent(this.value)" class="text-xs font-medium rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 max-w-[230px]">
+            <!-- Populated dynamically -->
+          </select>
+
+          <button id="clear-selection-btn" onclick="clearStudentSelection()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+            <span>Clear Selection</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Clickable Random Student Pills -->
+      <div id="random-five-pills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Selected Student Subject-Wise Performance Card -->
+      <div id="selected-student-card" class="rounded-2xl border border-indigo-200/80 dark:border-indigo-900/70 bg-slate-50/70 dark:bg-slate-950/60 overflow-hidden transition-all">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. INTERACTIVE CHARTS GRID (4 CHART.JS VISUALS)                     -->
+    <!-- =================================================================== -->
+    <section aria-label="Interactive Analytics Charts" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Chart 1: Cohort Status Breakdown Donut Chart (5 cols) -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col pbi-card">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Cohort Status Breakdown</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Passed vs. Failed vs. Absent across 35 students</p>
+          </div>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Donut</span>
+        </div>
+        <div class="relative w-full h-64 sm:h-72">
+          <canvas id="cohortDonutChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Subject-Wise Pass vs Fail Stacked Bar Chart (7 cols) -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col pbi-card">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Subject-Wise Pass vs. Fail Counts</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Attended students scoring ≥ 40 (Pass) vs. &lt; 40 (Fail) in each subject</p>
+          </div>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Stacked Bar</span>
+        </div>
+        <div class="relative w-full h-64 sm:h-72">
+          <canvas id="subjectStackedBarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 3: Selected Student Subject Marks vs Class Average (7 cols) -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col pbi-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 id="student-compare-chart-title" class="font-bold text-sm sm:text-base">Selected Student Marks vs. Class Average</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Includes 40-mark pass threshold line • Linked to Slicer</p>
+          </div>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400">Pass Line: 40</span>
+        </div>
+        <div class="relative w-full h-64 sm:h-72">
+          <canvas id="studentCompareBarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 4: Aggregate Marks Distribution Histogram (5 cols) -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col pbi-card">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Aggregate Marks Distribution</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Attended student count across percentage grade bands</p>
+          </div>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Histogram</span>
+        </div>
+        <div class="relative w-full h-64 sm:h-72">
+          <canvas id="aggregateHistogramChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. FAILED STUDENT GOOGLE FORM FEEDBACK ANALYSIS PANEL               -->
+    <!-- =================================================================== -->
+    <section aria-label="Failed Student Feedback Analysis" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="h-2 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-500"></div>
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base sm:text-lg font-bold tracking-tight">Failed Student Feedback Analysis (Google Forms Integration)</h2>
+                <span id="feedback-badge-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                  0 Responses
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Collects reasons for scoring below 40/100 and coordinates remedial coaching with Guru Nanak College faculty.</p>
+            </div>
+          </div>
+
+          <button onclick="openGoogleFormModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition shrink-0">
+            <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+            <span>Open Failed Student Form</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Horizontal Bar Chart of Failure Root Causes (5 cols) -->
+          <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col">
+            <div class="mb-2">
+              <h3 class="font-bold text-xs sm:text-sm">Failure Root Causes (Reported Count)</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Aggregated live from Google Form submissions</p>
+            </div>
+            <div class="relative w-full h-56 flex-1">
+              <canvas id="failureRootCauseChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Right: Submitted Feedback Responses Table (7 cols) -->
+          <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
+            <div class="px-4 py-3 bg-purple-50/60 dark:bg-purple-950/30 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold text-purple-900 dark:text-purple-200">Submitted Google Form Responses</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Updated in real time</span>
+            </div>
+            <div class="overflow-x-auto max-h-64 flex-1">
+              <table class="w-full text-left border-collapse">
+                <thead class="sticky top-0 z-10">
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800">
+                    <th class="py-2.5 px-4">Student</th>
+                    <th class="py-2.5 px-3">Failed Subject(s)</th>
+                    <th class="py-2.5 px-3">Root Cause</th>
+                    <th class="py-2.5 px-3">Remedial Support Needed</th>
+                  </tr>
+                </thead>
+                <tbody id="feedback-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 6. SEARCHABLE STUDENT PERFORMANCE DIRECTORY TABLE                   -->
+    <!-- =================================================================== -->
+    <section aria-label="Student Performance Directory" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold tracking-tight">Student Performance Directory (35 Students)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Click any student row to highlight them in the Slicer and Subject-Wise Performance Card above.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="directory-search-input" oninput="renderDirectoryTable()" placeholder="Search name or Reg No..." class="pl-8 pr-3 py-2 rounded-xl text-xs border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+
+          <select id="directory-status-filter" onchange="renderDirectoryTable()" class="text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">All Statuses (35)</option>
+            <option value="PASS">Passed Only</option>
+            <option value="FAIL">Failed Only</option>
+            <option value="ABSENT">Absent Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[420px]">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 z-10">
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800">
+              <th class="py-3 px-4">Rank</th>
+              <th class="py-3 px-4">Reg No</th>
+              <th class="py-3 px-4">Student Name</th>
+              <th class="py-3 px-3 text-center">ML</th>
+              <th class="py-3 px-3 text-center">DA</th>
+              <th class="py-3 px-3 text-center">OS</th>
+              <th class="py-3 px-3 text-center">CN</th>
+              <th class="py-3 px-3 text-center">CD</th>
+              <th class="py-3 px-3 text-right">Total</th>
+              <th class="py-3 px-3 text-right">Aggregate %</th>
+              <th class="py-3 px-4 text-right">Result</th>
+            </tr>
+          </thead>
+          <tbody id="directory-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <p>Guru Nanak College (Autonomous), Chennai • Executive Student Performance Dashboard</p>
+      <p>Interactive Slicer • Random 5-Student Spotlight • Failed Student Recovery Form</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- GOOGLE FORMS STYLE MODAL FOR FAILED STUDENTS                          -->
+  <!-- ===================================================================== -->
+  <div id="google-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-[#f0ebf8] dark:bg-slate-900 rounded-2xl border border-purple-200 dark:border-slate-700 max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+      <!-- Authentic Google Form Top Purple Accent Card -->
+      <div class="bg-white dark:bg-slate-800 border-t-8 border-purple-600 p-6 shadow-sm">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-700 dark:text-purple-400 mb-1">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Guru Nanak College • Academic Recovery Form
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Failed Student Root-Cause & Remedial Feedback</h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Select a student who scored below 40/100 to record their primary challenge and assign faculty remedial support.
+            </p>
+          </div>
+          <button onclick="closeGoogleFormModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 shrink-0">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Google Form Questions -->
+      <form id="google-feedback-form" onsubmit="handleGoogleFormSubmit(event)" class="p-5 sm:p-6 space-y-4 max-h-[72vh] overflow-y-auto">
+        <!-- Q1: Failed Student Selector -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200/80 dark:border-slate-700 space-y-2">
+          <label for="gform-student-select" class="block text-sm font-semibold">
+            1. Failed Student Name & Register Number <span class="text-rose-500">*</span>
+          </label>
+          <select id="gform-student-select" required onchange="updateAutoFailedSubjects()" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-purple-500">
+            <!-- Populated dynamically with failed students -->
+          </select>
+        </div>
+
+        <!-- Q2: Auto-Highlighted Failed Subjects (<40) -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200/80 dark:border-slate-700 space-y-2">
+          <label class="block text-sm font-semibold">
+            2. Auto-Highlighted Failed Subject(s) (&lt; 40 Marks)
+          </label>
+          <div id="gform-failed-subjects-badges" class="flex flex-wrap gap-2 pt-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Q3: Root Cause Radio Selection -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200/80 dark:border-slate-700 space-y-2.5">
+          <label class="block text-sm font-semibold">
+            3. Primary Root Cause for Low Score <span class="text-rose-500">*</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/70 dark:border-slate-700 hover:bg-purple-50/50 dark:hover:bg-slate-700/50 cursor-pointer">
+              <input type="radio" name="gform-root-cause" value="Concept Difficulty" required class="text-purple-600 focus:ring-purple-500">
+              <span>Concept Difficulty</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/70 dark:border-slate-700 hover:bg-purple-50/50 dark:hover:bg-slate-700/50 cursor-pointer">
+              <input type="radio" name="gform-root-cause" value="Time Management" class="text-purple-600 focus:ring-purple-500">
+              <span>Time Management</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/70 dark:border-slate-700 hover:bg-purple-50/50 dark:hover:bg-slate-700/50 cursor-pointer">
+              <input type="radio" name="gform-root-cause" value="Lack of Preparation" class="text-purple-600 focus:ring-purple-500">
+              <span>Lack of Preparation</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/70 dark:border-slate-700 hover:bg-purple-50/50 dark:hover:bg-slate-700/50 cursor-pointer">
+              <input type="radio" name="gform-root-cause" value="Health/Personal Issues" class="text-purple-600 focus:ring-purple-500">
+              <span>Health / Personal Issues</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200/70 dark:border-slate-700 hover:bg-purple-50/50 dark:hover:bg-slate-700/50 cursor-pointer sm:col-span-2">
+              <input type="radio" name="gform-root-cause" value="Exam Anxiety" class="text-purple-600 focus:ring-purple-500">
+              <span>Exam Anxiety</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Q4: Remedial Support Needed -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200/80 dark:border-slate-700 space-y-2">
+          <label for="gform-remedial-support" class="block text-sm font-semibold">
+            4. Remedial Support Needed <span class="text-rose-500">*</span>
+          </label>
+          <select id="gform-remedial-support" required class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-purple-500">
+            <option value="Evening Remedial Coaching Classes">Evening Remedial Coaching Classes</option>
+            <option value="1-on-1 Faculty & Peer Mentoring">1-on-1 Faculty & Peer Mentoring</option>
+            <option value="Solved Past Question Bank & Mock Tests">Solved Past Question Bank & Mock Tests</option>
+            <option value="Extra Lab & Practical Hands-On Sessions">Extra Lab & Practical Hands-On Sessions</option>
+          </select>
+        </div>
+
+        <!-- Q5: Optional Student Note -->
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200/80 dark:border-slate-700 space-y-2">
+          <label for="gform-notes" class="block text-sm font-semibold">5. Specific Units / Topics to Revisit (Optional)</label>
+          <input type="text" id="gform-notes" placeholder="e.g. Backpropagation derivations, Deadlock avoidance, LR Parsers..." class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="closeGoogleFormModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">Cancel</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-md transition">
+            Submit Feedback
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ANALYTICS & INTERACTIVITY ENGINE                           -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, SUBJECTS & RANDOMIZED 35-STUDENT DATASET
+    // =========================================================================
+    const PASS_MARK = 40;
+
+    const SUBJECTS = [
+      { key: 'ml', code: 'ML', name: 'Machine Learning' },
+      { key: 'da', code: 'DA', name: 'Data Analytics' },
+      { key: 'os', code: 'OS', name: 'Operating Systems' },
+      { key: 'cn', code: 'CN', name: 'Computer Networks' },
+      { key: 'cd', code: 'CD', name: 'Compiler Design' }
+    ];
+
+    // Large Indian / Tamil Nadu name pool for authentic random generation
+    const TAMIL_INDIAN_FIRST_NAMES = [
+      'Aarav', 'Adithya', 'Akash', 'Ananya', 'Anirudh', 'Anjali', 'Arjun', 'Ashwin',
+      'Bhavani', 'Chaitanya', 'Charan', 'Darshan', 'Deepak', 'Devika', 'Dhanush', 'Dharshini',
+      'Divya', 'Ezhil', 'Ganesh', 'Gayathri', 'Gautham', 'Harini', 'Harsha', 'Hemalatha',
+      'Indhuja', 'Ishaan', 'Janani', 'Jayasurya', 'Kavin', 'Kavitha', 'Keerthi', 'Kishore',
+      'Krithika', 'Lakshmi', 'Lavanya', 'Madhan', 'Madhumitha', 'Mahesh', 'Malavika', 'Manoj',
+      'Meera', 'Mithun', 'Mohan', 'Monika', 'Muthu', 'Nandha', 'Naveena', 'Nikhil',
+      'Nithya', 'Nivedha', 'Pavithran', 'Pooja', 'Pranav', 'Prashanth', 'Preethi', 'Priya',
+      'Rahul', 'Rakesh', 'Ramya', 'Ranjith', 'Rashmi', 'Revathi', 'Rithika', 'Rohan',
+      'Sabari', 'Sahana', 'Sai Krishna', 'Sakthi', 'Sandhya', 'Santhosh', 'Saranya', 'Sathish',
+      'Shalini', 'Shanmugam', 'Shreya', 'Siddharth', 'Sindhu', 'Sneha', 'Sowmya', 'Sriram',
+      'Subash', 'Sudharsan', 'Sujatha', 'Suresh', 'Swetha', 'Tamizh', 'Tarun', 'Tejaswini',
+      'Tharun', 'Udhaya', 'Vaishnavi', 'Varun', 'Vasundhara', 'Vignesh', 'Vijay', 'Vinoth',
+      'Vishnu', 'Yamini', 'Yashwanth', 'Yuvaraj'
+    ];
+
+    const TAMIL_INITIALS = [
+      'A', 'B', 'C', 'D', 'E', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'U', 'V', 'Y'
+    ];
+
+    function generateUniqueRandomNames(count) {
+      const used = new Set();
+      const result = [];
+      while (result.length < count) {
+        const first = TAMIL_INDIAN_FIRST_NAMES[Math.floor(Math.random() * TAMIL_INDIAN_FIRST_NAMES.length)];
+        const init1 = TAMIL_INITIALS[Math.floor(Math.random() * TAMIL_INITIALS.length)];
+        const hasTwoInitials = Math.random() < 0.25;
+        const init2 = TAMIL_INITIALS[Math.floor(Math.random() * TAMIL_INITIALS.length)];
+        const fullName = hasTwoInitials && init1 !== init2 ? `${first} ${init1} ${init2}` : `${first} ${init1}`;
+        if (!used.has(fullName)) {
+          used.add(fullName);
+          result.push(fullName);
+        }
+      }
+      return result;
+    }
+
+    // 35 clean, ready-to-analyze student records for Guru Nanak College (GNC2401 - GNC2435)
+    // Distribution: 35 Total | 31 Attended | 4 Absent | 24 Passed | 7 Failed
+    function createInitialStudentCohort() {
+      const names = generateUniqueRandomNames(35);
+      const baseRecords = [
+        { regNo: 'GNC2401', absent: false, ml: 91, da: 94, os: 88, cn: 90, cd: 92 },
+        { regNo: 'GNC2402', absent: false, ml: 82, da: 86, os: 79, cn: 85, cd: 81 },
+        { regNo: 'GNC2403', absent: false, ml: 93, da: 91, os: 95, cn: 89, cd: 94 },
+        { regNo: 'GNC2404', absent: false, ml: 86, da: 88, os: 83, cn: 84, cd: 87 },
+        { regNo: 'GNC2405', absent: false, ml: 78, da: 82, os: 76, cn: 79, cd: 80 },
+        { regNo: 'GNC2406', absent: false, ml: 95, da: 96, os: 92, cn: 93, cd: 94 },
+        { regNo: 'GNC2407', absent: false, ml: 74, da: 77, os: 71, cn: 69, cd: 75 },
+        { regNo: 'GNC2408', absent: false, ml: 85, da: 88, os: 82, cn: 80, cd: 84 },
+        { regNo: 'GNC2409', absent: false, ml: 34, da: 52, os: 48, cn: 44, cd: 51 }, // Fail (1 sub)
+        { regNo: 'GNC2410', absent: false, ml: 77, da: 81, os: 75, cn: 73, cd: 79 },
+        { regNo: 'GNC2411', absent: true,  ml: null, da: null, os: null, cn: null, cd: null }, // Absent #1
+        { regNo: 'GNC2412', absent: false, ml: 68, da: 72, os: 65, cn: 70, cd: 67 },
+        { regNo: 'GNC2413', absent: false, ml: 58, da: 62, os: 35, cn: 54, cd: 38 }, // Fail (2 subs)
+        { regNo: 'GNC2414', absent: false, ml: 89, da: 91, os: 86, cn: 88, cd: 90 },
+        { regNo: 'GNC2415', absent: false, ml: 63, da: 67, os: 61, cn: 64, cd: 60 },
+        { regNo: 'GNC2416', absent: false, ml: 76, da: 79, os: 74, cn: 75, cd: 77 },
+        { regNo: 'GNC2417', absent: false, ml: 49, da: 53, os: 47, cn: 32, cd: 45 }, // Fail (1 sub)
+        { regNo: 'GNC2418', absent: false, ml: 84, da: 86, os: 80, cn: 82, cd: 85 },
+        { regNo: 'GNC2419', absent: true,  ml: null, da: null, os: null, cn: null, cd: null }, // Absent #2
+        { regNo: 'GNC2420', absent: false, ml: 71, da: 75, os: 69, cn: 72, cd: 74 },
+        { regNo: 'GNC2421', absent: false, ml: 55, da: 59, os: 52, cn: 56, cd: 54 },
+        { regNo: 'GNC2422', absent: false, ml: 81, da: 83, os: 78, cn: 79, cd: 82 },
+        { regNo: 'GNC2423', absent: false, ml: 36, da: 44, os: 33, cn: 41, cd: 39 }, // Fail (3 subs)
+        { regNo: 'GNC2424', absent: false, ml: 78, da: 80, os: 76, cn: 75, cd: 77 },
+        { regNo: 'GNC2425', absent: false, ml: 66, da: 69, os: 64, cn: 68, cd: 65 },
+        { regNo: 'GNC2426', absent: false, ml: 87, da: 90, os: 85, cn: 84, cd: 88 },
+        { regNo: 'GNC2427', absent: true,  ml: null, da: null, os: null, cn: null, cd: null }, // Absent #3
+        { regNo: 'GNC2428', absent: false, ml: 61, da: 65, os: 59, cn: 62, cd: 63 },
+        { regNo: 'GNC2429', absent: false, ml: 46, da: 37, os: 48, cn: 50, cd: 44 }, // Fail (1 sub)
+        { regNo: 'GNC2430', absent: false, ml: 73, da: 76, os: 72, cn: 31, cd: 74 }, // Fail (1 sub)
+        { regNo: 'GNC2431', absent: false, ml: 69, da: 71, os: 67, cn: 70, cd: 68 },
+        { regNo: 'GNC2432', absent: false, ml: 83, da: 85, os: 81, cn: 80, cd: 84 },
+        { regNo: 'GNC2433', absent: true,  ml: null, da: null, os: null, cn: null, cd: null }, // Absent #4
+        { regNo: 'GNC2434', absent: false, ml: 75, da: 78, os: 73, cn: 76, cd: 77 },
+        { regNo: 'GNC2435', absent: false, ml: 42, da: 47, os: 36, cn: 45, cd: 41 }  // Fail (1 sub)
+      ];
+
+      return baseRecords.map((rec, idx) => ({
+        ...rec,
+        name: names[idx]
+      }));
+    }
+
+    let rawCohort = createInitialStudentCohort();
+    let students = [];
+    let subjectStats = [];
+    let randomFiveRegNos = [];
+    let selectedRegNo = 'GNC2401';
+    let charts = {};
+
+    // Initial pre-populated Google Form feedback responses
+    let feedbackResponses = [
+      {
+        regNo: 'GNC2409',
+        name: '',
+        failedSubjects: ['ML (34)'],
+        rootCause: 'Concept Difficulty',
+        support: 'Evening Remedial Coaching Classes',
+        notes: 'Need extra numerical practice on SVM and gradient descent.'
+      },
+      {
+        regNo: 'GNC2413',
+        name: '',
+        failedSubjects: ['OS (35)', 'CD (38)'],
+        rootCause: 'Time Management',
+        support: 'Solved Past Question Bank & Mock Tests',
+        notes: 'Ran out of time during parser construction and deadlock problems.'
+      },
+      {
+        regNo: 'GNC2423',
+        name: '',
+        failedSubjects: ['ML (36)', 'OS (33)', 'CD (39)'],
+        rootCause: 'Health/Personal Issues',
+        support: '1-on-1 Faculty & Peer Mentoring',
+        notes: 'Missed two weeks of classes due to fever before semester exams.'
+      },
+      {
+        regNo: 'GNC2430',
+        name: '',
+        failedSubjects: ['CN (31)'],
+        rootCause: 'Lack of Preparation',
+        support: 'Extra Lab & Practical Hands-On Sessions',
+        notes: 'Subnetting and routing protocol problems require more practice.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. ANALYTICS ENGINE
+    // =========================================================================
+    function computeAnalytics() {
+      const computed = rawCohort.map(st => {
+        if (st.absent) {
+          return {
+            ...st,
+            status: 'ABSENT',
+            total: 0,
+            average: 0,
+            failedSubjects: [],
+            rank: null
+          };
+        }
+
+        const subList = SUBJECTS.map(sub => ({
+          key: sub.key,
+          code: sub.code,
+          name: sub.name,
+          score: st[sub.key]
+        }));
+
+        const total = subList.reduce((acc, s) => acc + s.score, 0);
+        const average = Math.round((total / SUBJECTS.length) * 10) / 10;
+        const failedSubjects = subList.filter(s => s.score < PASS_MARK);
+        const status = failedSubjects.length === 0 ? 'PASS' : 'FAIL';
+
+        return {
+          ...st,
+          status,
+          total,
+          average,
+          failedSubjects,
+          rank: null
+        };
+      });
+
+      // Rank attended students descending by total
+      const attendedRanked = computed.filter(s => !s.absent).sort((a, b) => b.total - a.total);
+      attendedRanked.forEach((st, idx) => {
+        st.rank = idx + 1;
+      });
+
+      students = computed;
+
+      // Sync names in feedbackResponses with current student names
+      feedbackResponses.forEach(resp => {
+        const found = students.find(s => s.regNo === resp.regNo);
+        if (found) resp.name = found.name;
+      });
+
+      // Compute subject averages & pass/fail counts across attended students
+      const attended = students.filter(s => !s.absent);
+      subjectStats = SUBJECTS.map(sub => {
+        const scores = attended.map(s => s[sub.key]);
+        const mean = scores.length
+          ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10
+          : 0;
+        const passedCount = scores.filter(v => v >= PASS_MARK).length;
+        const failedCount = scores.filter(v => v < PASS_MARK).length;
+        return {
+          ...sub,
+          mean,
+          passedCount,
+          failedCount
+        };
+      });
+
+      if (!randomFiveRegNos.length) {
+        randomFiveRegNos = ['GNC2401', 'GNC2403', 'GNC2406', 'GNC2409', 'GNC2414'];
+      }
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE CONTROLS (SHUFFLE, RANDOM 5, SLICER, THEME)
+    // =========================================================================
+    function shuffleAllStudentNames() {
+      const freshNames = generateUniqueRandomNames(rawCohort.length);
+      rawCohort = rawCohort.map((st, idx) => ({
+        ...st,
+        name: freshNames[idx]
+      }));
+      renderDashboard();
+      showToast('Shuffled all 35 Guru Nanak College student names!', 'success');
+    }
+
+    function pickFiveRandomStudents() {
+      const pool = [...students];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      randomFiveRegNos = pool.slice(0, 5).map(s => s.regNo);
+      selectedRegNo = randomFiveRegNos[0];
+      renderDashboard();
+      showToast(`Sampled 5 random students (Group Avg updated)`, 'info');
+    }
+
+    function selectStudent(regNo) {
+      if (!regNo) {
+        clearStudentSelection();
+        return;
+      }
+      selectedRegNo = regNo;
+      if (!randomFiveRegNos.includes(regNo)) {
+        randomFiveRegNos[4] = regNo;
+      }
+      renderSlicerAndProfile();
+      renderDirectoryTable();
+      renderCharts();
+    }
+
+    function clearStudentSelection() {
+      selectedRegNo = null;
+      renderSlicerAndProfile();
+      renderDirectoryTable();
+      renderCharts();
+      showToast('Cleared individual student selection (showing Class Mean)', 'info');
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      html.classList.toggle('light', !isDark);
+      const icon = document.getElementById('theme-icon');
+      icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+      renderCharts();
+    }
+
+    // =========================================================================
+    // 4. UI RENDERERS
+    // =========================================================================
+    function renderDashboard() {
+      computeAnalytics();
+      renderKpiStrip();
+      renderSlicerAndProfile();
+      renderCharts();
+      renderFeedbackPanel();
+      renderDirectoryTable();
+      lucide.createIcons();
+    }
+
+    function renderKpiStrip() {
+      const total = students.length;
+      const attended = students.filter(s => !s.absent).length;
+      const absent = students.filter(s => s.absent).length;
+      const passed = students.filter(s => s.status === 'PASS').length;
+      const failed = students.filter(s => s.status === 'FAIL').length;
+
+      const basis = document.getElementById('pass-basis-select').value;
+      const denom = basis === 'attended' ? attended : total;
+      const passPct = denom > 0 ? Math.round((passed / denom) * 1000) / 10 : 0;
+      const attendancePct = total > 0 ? Math.round((attended / total) * 1000) / 10 : 0;
+
+      document.getElementById('kpi-strip-grid').innerHTML = `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm pbi-card">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-[11px] font-bold uppercase tracking-wider">Total Students</span>
+            <i data-lucide="users" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <p class="text-2xl sm:text-3xl font-extrabold mt-1.5">${total}</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">GNC2401 – GNC2435</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm pbi-card">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-[11px] font-bold uppercase tracking-wider">Attended Exam</span>
+            <i data-lucide="user-check" class="w-4 h-4 text-sky-500"></i>
+          </div>
+          <p class="text-2xl sm:text-3xl font-extrabold text-sky-600 dark:text-sky-400 mt-1.5">${attended}</p>
+          <p class="text-[11px] text-sky-600 dark:text-sky-400 font-semibold mt-1">${attendancePct}% Attendance</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm pbi-card">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-[11px] font-bold uppercase tracking-wider">Absent</span>
+            <i data-lucide="user-x" class="w-4 h-4 text-slate-500"></i>
+          </div>
+          <p class="text-2xl sm:text-3xl font-extrabold text-slate-600 dark:text-slate-300 mt-1.5">${absent}</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Excluded from mean</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm pbi-card">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-[11px] font-bold uppercase tracking-wider">Passed</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1.5">${passed}</p>
+          <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">≥ 40 in all 5 subjects</p>
+        </div>
+
+        <div onclick="openGoogleFormModal()" class="cursor-pointer bg-white dark:bg-slate-900 rounded-2xl border border-rose-200/80 dark:border-rose-900/60 hover:border-rose-400 p-4 shadow-sm pbi-card">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+            <span class="text-[11px] font-bold uppercase tracking-wider">Failed</span>
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <p class="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 mt-1.5">${failed}</p>
+          <p class="text-[11px] text-purple-600 dark:text-purple-400 font-semibold mt-1 underline">Open Feedback Form →</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-2xl p-4 shadow-md shadow-indigo-500/20">
+          <div class="flex items-center justify-between text-indigo-100">
+            <span class="text-[11px] font-bold uppercase tracking-wider">Overall Pass %</span>
+            <i data-lucide="percent" class="w-4 h-4 text-white"></i>
+          </div>
+          <p class="text-2xl sm:text-3xl font-extrabold mt-1.5">${passPct}%</p>
+          <p class="text-[11px] text-indigo-100 mt-1">${passed} / ${denom} ${basis === 'attended' ? 'attended' : 'enrolled'}</p>
+        </div>
+      `;
+    }
+
+    function renderSlicerAndProfile() {
+      // Populate 35-student dropdown
+      const dropdown = document.getElementById('student-dropdown-slicer');
+      dropdown.innerHTML = `<option value="">-- All Cohort (Class Mean) --</option>` + students.map(st => {
+        const tag = st.absent ? 'ABSENT' : `${st.average}% • ${st.status}`;
+        return `<option value="${st.regNo}" ${st.regNo === selectedRegNo ? 'selected' : ''}>${st.regNo} — ${st.name} (${tag})</option>`;
+      }).join('');
+
+      // Toggle Clear Selection button visibility
+      const clearBtn = document.getElementById('clear-selection-btn');
+      clearBtn.classList.toggle('opacity-40', !selectedRegNo);
+      clearBtn.disabled = !selectedRegNo;
+
+      // Compute Random 5 Sample Average
+      const sampleObjs = randomFiveRegNos.map(r => students.find(s => s.regNo === r)).filter(Boolean);
+      const attendedSample = sampleObjs.filter(s => !s.absent);
+      const sampleAvg = attendedSample.length
+        ? Math.round((attendedSample.reduce((sum, s) => sum + s.average, 0) / attendedSample.length) * 10) / 10
+        : 0;
+
+      document.getElementById('random-five-avg-badge').innerHTML = `
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+        Random 5 Sample Average: ${sampleAvg}% (${attendedSample.length}/5 Attended)
+      `;
+
+      // Render 5 Clickable Student Pills
+      document.getElementById('random-five-pills').innerHTML = sampleObjs.map(st => {
+        const isActive = st.regNo === selectedRegNo;
+        const badge = st.absent
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">ABSENT</span>`
+          : st.status === 'PASS'
+            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">PASS</span>`
+            : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">FAIL</span>`;
+
+        return `
+          <button onclick="selectStudent('${st.regNo}')" class="p-3.5 rounded-xl border text-left transition flex flex-col justify-between gap-2 ${
+            isActive
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/20 ring-2 ring-indigo-400/50'
+              : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+          }">
+            <div class="flex items-center justify-between w-full">
+              <span class="font-mono text-[11px] font-bold ${isActive ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}">${st.regNo}</span>
+              ${isActive ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/20 text-white">SELECTED</span>` : badge}
+            </div>
+            <div class="font-bold text-sm truncate w-full">${st.name}</div>
+            <div class="flex items-center justify-between w-full text-xs pt-1 border-t ${isActive ? 'border-indigo-500/60 text-indigo-100' : 'border-slate-200/70 dark:border-slate-700 text-slate-500 dark:text-slate-400'}">
+              <span>${st.absent ? 'Exam Absent' : `Rank #${st.rank}`}</span>
+              <strong class="${isActive ? 'text-white' : 'text-slate-900 dark:text-white'}">${st.absent ? 'AB' : `${st.average}%`}</strong>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Render Selected Student Subject-Wise Performance Card
+      const cardEl = document.getElementById('selected-student-card');
+      const st = students.find(s => s.regNo === selectedRegNo);
+
+      if (!st) {
+        cardEl.innerHTML = `
+          <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-sm">Cohort-Wide Overview Active (No Individual Student Filtered)</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Click any of the 5 spotlight pills above or any row in the directory below to inspect subject-level progress bars.</p>
+              </div>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const initials = st.name.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('');
+
+      if (st.absent) {
+        cardEl.innerHTML = `
+          <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-slate-500 text-white font-extrabold text-base flex items-center justify-center shrink-0">${initials}</div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base sm:text-lg font-extrabold">${st.name}</h3>
+                  <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-semibold">${st.regNo}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">ABSENT</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Student was marked absent for the semester examination. No subject scores recorded.</p>
+              </div>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const attendedCount = students.filter(s => !s.absent).length;
+      const statusBadge = st.status === 'PASS'
+        ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">PASSED ALL 5 SUBJECTS</span>`
+        : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">FAILED (${st.failedSubjects.length} Subject${st.failedSubjects.length > 1 ? 's' : ''})</span>`;
+
+      const progressBarsHtml = subjectStats.map(sub => {
+        const score = st[sub.key];
+        const isPass = score >= PASS_MARK;
+        const delta = Math.round((score - sub.mean) * 10) / 10;
+        const barColor = isPass ? '#4f46e5' : '#e11d48';
+
+        return `
+          <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${sub.code}</span>
+                <span class="font-semibold">${sub.name}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isPass ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'}">
+                  ${isPass ? 'PASS' : 'FAIL'}
+                </span>
+              </div>
+              <div class="flex items-center gap-2.5 font-mono text-xs">
+                <span class="text-slate-400">Class Avg: <strong>${sub.mean}</strong></span>
+                <span class="${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'} font-bold">
+                  (${delta >= 0 ? '+' : ''}${delta})
+                </span>
+                <span class="text-sm font-extrabold text-slate-900 dark:text-white">${score}/100</span>
+              </div>
+            </div>
+
+            <!-- Progress bar with 40-mark pass line (amber) and Class Average marker (slate) -->
+            <div class="relative w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-visible">
+              <div class="h-full rounded-full transition-all duration-300" style="width: ${score}%; background-color: ${barColor}"></div>
+              <!-- 40-Mark Pass Threshold Line -->
+              <div class="absolute -top-1 -bottom-1 w-0.5 bg-amber-500 z-10" style="left: 40%" title="Pass Threshold: 40"></div>
+              <!-- Class Average Marker -->
+              <div class="absolute -top-1 -bottom-1 w-0.5 bg-slate-900 dark:bg-white z-10" style="left: ${sub.mean}%" title="Class Average: ${sub.mean}"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <span>Pass Mark: <strong class="text-amber-600 dark:text-amber-400">40</strong></span>
+              <span>Class Mean: <strong class="text-slate-600 dark:text-slate-300">${sub.mean}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      cardEl.innerHTML = `
+        <div class="p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-extrabold text-base flex items-center justify-center shrink-0">
+                ${initials}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base sm:text-lg font-extrabold">${st.name}</h3>
+                  <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-semibold">${st.regNo}</span>
+                  ${statusBadge}
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Selected Student Subject-Wise Performance Card • 5 Core Subjects</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Cohort Rank</div>
+                <div class="text-base font-extrabold text-amber-600 dark:text-amber-400">#${st.rank} <span class="text-xs font-normal text-slate-400">/ ${attendedCount}</span></div>
+              </div>
+              <div class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Total Score</div>
+                <div class="text-base font-extrabold">${st.total} <span class="text-xs font-normal text-slate-400">/ 500</span></div>
+              </div>
+              <div class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Aggregate %</div>
+                <div class="text-base font-extrabold text-indigo-600 dark:text-indigo-400">${st.average}%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${progressBarsHtml}
+          </div>
+
+          ${st.status === 'FAIL' ? `
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70">
+              <div class="text-xs text-rose-800 dark:text-rose-200">
+                <strong>Remedial Alert:</strong> Scored below 40 in <strong>${st.failedSubjects.map(f => `${f.name} (${f.score})`).join(', ')}</strong>.
+              </div>
+              <button onclick="openGoogleFormForStudent('${st.regNo}')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white transition">
+                Submit Google Form Feedback →
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. CHART.JS VISUALIZATIONS
+    // =========================================================================
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+
+      ['cohortDonutChart', 'subjectStackedBarChart', 'studentCompareBarChart', 'aggregateHistogramChart'].forEach(id => {
+        if (charts[id]) charts[id].destroy();
+      });
+
+      // 1. Donut Chart: Cohort Status Breakdown
+      const passedCount = students.filter(s => s.status === 'PASS').length;
+      const failedCount = students.filter(s => s.status === 'FAIL').length;
+      const absentCount = students.filter(s => s.status === 'ABSENT').length;
+
+      charts.cohortDonutChart = new Chart(document.getElementById('cohortDonutChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: [`Passed (${passedCount})`, `Failed (${failedCount})`, `Absent (${absentCount})`],
+          datasets: [{
+            data: [passedCount, failedCount, absentCount],
+            backgroundColor: ['#10b981', '#f43f5e', '#64748b'],
+            borderWidth: 2,
+            borderColor: isDark ? '#0f172a' : '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, padding: 14 } }
+          }
+        }
+      });
+
+      // 2. Stacked Bar Chart: Subject-Wise Pass vs Fail Counts
+      charts.subjectStackedBarChart = new Chart(document.getElementById('subjectStackedBarChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: subjectStats.map(s => s.name),
+          datasets: [
+            {
+              label: 'Passed (≥ 40)',
+              data: subjectStats.map(s => s.passedCount),
+              backgroundColor: 'rgba(16, 185, 129, 0.85)',
+              borderRadius: 6
+            },
+            {
+              label: 'Failed (< 40)',
+              data: subjectStats.map(s => s.failedCount),
+              backgroundColor: 'rgba(244, 63, 94, 0.85)',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { color: textColor, usePointStyle: true } }
+          },
+          scales: {
+            x: { stacked: true, ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: textColor, stepSize: 5 }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // 3. Grouped Bar + Line Chart: Selected Student Subject Marks vs Class Average + 40 Pass Line
+      const activeStudent = students.find(s => s.regNo === selectedRegNo);
+      const titleEl = document.getElementById('student-compare-chart-title');
+
+      const datasets = [];
+      if (activeStudent) {
+        titleEl.textContent = `${activeStudent.name} (${activeStudent.regNo}) vs. Class Average`;
+        datasets.push({
+          type: 'bar',
+          label: activeStudent.absent ? `${activeStudent.name} (Absent)` : `${activeStudent.name}'s Marks`,
+          data: subjectStats.map(sub => activeStudent.absent ? 0 : activeStudent[sub.key]),
+          backgroundColor: activeStudent.status === 'FAIL' ? 'rgba(244, 63, 94, 0.88)' : 'rgba(99, 102, 241, 0.88)',
+          borderRadius: 6,
+          order: 2
+        });
+      } else {
+        titleEl.textContent = `Cohort Class Average vs. 40-Mark Pass Threshold`;
+      }
+
+      datasets.push({
+        type: 'bar',
+        label: 'Class Average',
+        data: subjectStats.map(sub => sub.mean),
+        backgroundColor: isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(100, 116, 139, 0.35)',
+        borderRadius: 6,
+        order: 3
+      });
+
+      datasets.push({
+        type: 'line',
+        label: 'Pass Line (40)',
+        data: subjectStats.map(() => 40),
+        borderColor: '#f59e0b',
+        borderWidth: 2,
+        borderDash: [6, 4],
+        pointRadius: 0,
+        fill: false,
+        order: 1
+      });
+
+      charts.studentCompareBarChart = new Chart(document.getElementById('studentCompareBarChart').getContext('2d'), {
+        data: {
+          labels: subjectStats.map(s => s.name),
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { color: textColor, usePointStyle: true } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            y: { min: 0, max: 100, ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // 4. Histogram: Aggregate Marks Distribution (<40%, 40-59%, 60-74%, 75-89%, 90-100%)
+      const attendedStudents = students.filter(s => !s.absent);
+      const bands = [
+        { label: '<40%', count: attendedStudents.filter(s => s.average < 40).length, color: 'rgba(244, 63, 94, 0.85)' },
+        { label: '40–59%', count: attendedStudents.filter(s => s.average >= 40 && s.average < 60).length, color: 'rgba(245, 158, 11, 0.85)' },
+        { label: '60–74%', count: attendedStudents.filter(s => s.average >= 60 && s.average < 75).length, color: 'rgba(14, 165, 233, 0.85)' },
+        { label: '75–89%', count: attendedStudents.filter(s => s.average >= 75 && s.average < 90).length, color: 'rgba(99, 102, 241, 0.85)' },
+        { label: '90–100%', count: attendedStudents.filter(s => s.average >= 90).length, color: 'rgba(16, 185, 129, 0.85)' }
+      ];
+
+      charts.aggregateHistogramChart = new Chart(document.getElementById('aggregateHistogramChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: bands.map(b => b.label),
+          datasets: [{
+            label: 'Students',
+            data: bands.map(b => b.count),
+            backgroundColor: bands.map(b => b.color),
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: textColor, stepSize: 2 }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      renderFeedbackRootCauseChart();
+    }
+
+    // =========================================================================
+    // 6. FAILED STUDENT GOOGLE FORM FEEDBACK WORKFLOW & VISUALS
+    // =========================================================================
+    function renderFeedbackPanel() {
+      document.getElementById('feedback-badge-count').textContent = `${feedbackResponses.length} Responses`;
+
+      document.getElementById('feedback-table-body').innerHTML = feedbackResponses.map(resp => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-4">
+            <div class="font-semibold">${resp.name}</div>
+            <div class="font-mono text-[11px] text-slate-400">${resp.regNo}</div>
+          </td>
+          <td class="py-2.5 px-3">
+            ${resp.failedSubjects.map(s => `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 font-mono text-[11px] mr-1 mb-0.5">${s}</span>`).join('')}
+          </td>
+          <td class="py-2.5 px-3">
+            <span class="inline-block px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 font-semibold text-[11px]">${resp.rootCause}</span>
+          </td>
+          <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${resp.support}</td>
+        </tr>
+      `).join('');
+
+      renderFeedbackRootCauseChart();
+    }
+
+    function renderFeedbackRootCauseChart() {
+      const canvas = document.getElementById('failureRootCauseChart');
+      if (!canvas) return;
+      if (charts.failureRootCauseChart) charts.failureRootCauseChart.destroy();
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+
+      const categories = [
+        'Concept Difficulty',
+        'Time Management',
+        'Lack of Preparation',
+        'Health/Personal Issues',
+        'Exam Anxiety'
+      ];
+
+      const counts = categories.map(cat => feedbackResponses.filter(r => r.rootCause === cat).length);
+
+      charts.failureRootCauseChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: categories,
+          datasets: [{
+            label: 'Responses',
+            data: counts,
+            backgroundColor: 'rgba(147, 51, 234, 0.85)',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function openGoogleFormModal() {
+      const failedList = students.filter(s => s.status === 'FAIL');
+      const select = document.getElementById('gform-student-select');
+      select.innerHTML = failedList.map(st =>
+        `<option value="${st.regNo}">${st.regNo} — ${st.name} (${st.failedSubjects.length} Failed Subject${st.failedSubjects.length > 1 ? 's' : ''})</option>`
+      ).join('');
+
+      updateAutoFailedSubjects();
+      const modal = document.getElementById('google-form-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function openGoogleFormForStudent(regNo) {
+      openGoogleFormModal();
+      const select = document.getElementById('gform-student-select');
+      if ([...select.options].some(o => o.value === regNo)) {
+        select.value = regNo;
+        updateAutoFailedSubjects();
+      }
+    }
+
+    function closeGoogleFormModal() {
+      const modal = document.getElementById('google-form-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateAutoFailedSubjects() {
+      const regNo = document.getElementById('gform-student-select').value;
+      const st = students.find(s => s.regNo === regNo);
+      const container = document.getElementById('gform-failed-subjects-badges');
+      if (!st || !st.failedSubjects.length) {
+        container.innerHTML = `<span class="text-xs text-slate-400">None</span>`;
+        return;
+      }
+      container.innerHTML = st.failedSubjects.map(f =>
+        `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800">${f.name} (${f.score}/100)</span>`
+      ).join('');
+    }
+
+    function handleGoogleFormSubmit(e) {
+      e.preventDefault();
+      const regNo = document.getElementById('gform-student-select').value;
+      const st = students.find(s => s.regNo === regNo);
+      if (!st) return;
+
+      const rootCauseInput = document.querySelector('input[name="gform-root-cause"]:checked');
+      if (!rootCauseInput) return;
+
+      const entry = {
+        regNo: st.regNo,
+        name: st.name,
+        failedSubjects: st.failedSubjects.map(f => `${f.code} (${f.score})`),
+        rootCause: rootCauseInput.value,
+        support: document.getElementById('gform-remedial-support').value,
+        notes: document.getElementById('gform-notes').value.trim()
+      };
+
+      const existingIdx = feedbackResponses.findIndex(r => r.regNo === regNo);
+      if (existingIdx >= 0) {
+        feedbackResponses[existingIdx] = entry;
+      } else {
+        feedbackResponses.unshift(entry);
+      }
+
+      document.getElementById('google-feedback-form').reset();
+      closeGoogleFormModal();
+      renderFeedbackPanel();
+      showToast(`Google Form feedback saved for ${st.name} (${st.regNo})!`, 'success');
+    }
+
+    // =========================================================================
+    // 7. SEARCHABLE STUDENT DIRECTORY TABLE & CSV EXPORT
+    // =========================================================================
+    function renderDirectoryTable() {
+      const query = (document.getElementById('directory-search-input').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('directory-status-filter').value;
+
+      const filtered = students.filter(st => {
+        const matchesQuery = !query || st.name.toLowerCase().includes(query) || st.regNo.toLowerCase().includes(query);
+        const matchesStatus = statusFilter === 'ALL' || st.status === statusFilter;
+        return matchesQuery && matchesStatus;
+      });
+
+      document.getElementById('directory-table-body').innerHTML = filtered.map(st => {
+        const isSelected = st.regNo === selectedRegNo;
+        const subjectCells = SUBJECTS.map(sub => {
+          if (st.absent) {
+            return `<td class="py-2.5 px-3 text-center font-mono text-xs text-slate-400">AB</td>`;
+          }
+          const score = st[sub.key];
+          const isLow = score < PASS_MARK;
+          return `<td class="py-2.5 px-3 text-center font-mono ${isLow ? 'font-extrabold text-rose-600 dark:text-rose-400' : ''}">${score}</td>`;
+        }).join('');
+
+        const resultBadge = st.status === 'ABSENT'
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">ABSENT</span>`
+          : st.status === 'PASS'
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">PASS</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">FAIL</span>`;
+
+        return `
+          <tr onclick="selectStudent('${st.regNo}')" class="cursor-pointer transition ${
+            isSelected
+              ? 'bg-indigo-50/90 dark:bg-indigo-950/50 font-medium'
+              : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+          }">
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-500">${st.rank ? `#${st.rank}` : '—'}</td>
+            <td class="py-2.5 px-4 font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">${st.regNo}</td>
+            <td class="py-2.5 px-4 font-semibold">${st.name}</td>
+            ${subjectCells}
+            <td class="py-2.5 px-3 text-right font-mono font-semibold">${st.absent ? '—' : `${st.total}/500`}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">${st.absent ? '—' : `${st.average}%`}</td>
+            <td class="py-2.5 px-4 text-right">${resultBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportDashboardCSV() {
+      const headers = ['Rank', 'Reg_No', 'Student_Name', 'Status', 'ML', 'DA', 'OS', 'CN', 'CD', 'Total_500', 'Aggregate_Pct'];
+      const rows = students.map(st => [
+        st.rank || 'N/A',
+        st.regNo,
+        `"${st.name}"`,
+        st.status,
+        st.absent ? 'AB' : st.ml,
+        st.absent ? 'AB' : st.da,
+        st.absent ? 'AB' : st.os,
+        st.absent ? 'AB' : st.cn,
+        st.absent ? 'AB' : st.cd,
+        st.absent ? 0 : st.total,
+        st.absent ? 0 : st.average
+      ].join(','));
+
+      const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const a = document.createElement('a');
+      a.setAttribute('href', encodeURI(csv));
+      a.setAttribute('download', 'gnc_student_performance_dashboard.csv');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Exported 35-student dashboard report CSV!', 'success');
+    }
+
+    // =========================================================================
+    // 8. TOAST NOTIFICATIONS & BOOTSTRAP
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderDashboard();
+    });
+  </script>
+</body>
+</html>
